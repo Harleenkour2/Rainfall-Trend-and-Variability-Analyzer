@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rainfall Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            scroll-behavior: smooth;
+        }
+
+        /* 🌧️ HERO */
+        .hero {
+            height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)),
+                        url('https://images.unsplash.com/photo-1527766833261-b09c3163a791');
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 50px;
+            margin: 0;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: #dceeff;
+        }
+
+        .btn {
+            margin-top: 20px;
+            padding: 12px 25px;
+            background: #00eaff;
+            color: black;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* 📊 DASHBOARD */
+        .section {
+            background: #0f172a;
+            padding: 40px 0;
+            text-align: center;
+        }
+
+        select {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 20px;
+            font-size: 16px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            margin: 25px auto;
+            border-radius: 15px;
+            width: 80%;
+        }
+
+        canvas {
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            padding: 10px;
+            max-width: 700px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- 🌧️ HERO -->
+<div class="hero">
+    <h1>🌧️ Rainfall Analyzer</h1>
+    <p>Analyze rainfall trends and variability across global regions</p>
+    <a href="#dashboard" class="btn">Explore</a>
+</div>
+
+<!-- 📊 DASHBOARD -->
+<div id="dashboard" class="section">
+
+    <h2>🌍 Select Region</h2>
+
+    <select id="regionSelect" onchange="updateCharts()">
+        <option value="global">Global</option>
+        <option value="india">India</option>
+        <option value="usa">USA</option>
+        <option value="europe">Europe</option>
+        <option value="asia">Asia</option>
+        <option value="africa">Africa</option>
+    </select>
+
+    <div class="card">
+        <h3>Rainfall Trend</h3>
+        <canvas id="lineChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h3>Monthly Comparison</h3>
+        <canvas id="barChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h3>Rainfall Distribution</h3>
+        <canvas id="pieChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h3>Analysis</h3>
+        <p id="prediction"></p>
+    </div>
+
+</div>
+
+<script>
+
+// 🌍 DATASETS
+const datasets = {
+    global: [50,60,70,80,90,110,120,100],
+    india: [12,25,18,35,60,120,210,180],
+    usa: [20,30,50,70,90,110,95,80],
+    europe: [40,35,45,55,65,75,85,70],
+    asia: [30,45,50,65,80,120,140,130],
+    africa: [20,25,30,40,50,60,70,65]
+};
+
+const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug"];
+
+let lineChart, barChart, pieChart;
+
+// 📊 Variability (Standard Deviation)
+function variability(data){
+    let mean = data.reduce((a,b)=>a+b)/data.length;
+    return Math.sqrt(data.reduce((a,b)=>a+Math.pow(b-mean,2),0)/data.length).toFixed(2);
+}
+
+// 📈 Prediction (Trend-based)
+function predict(data){
+    let diff = data[data.length-1] - data[data.length-2];
+    return (data[data.length-1] + diff).toFixed(2);
+}
+
+// 📊 Create Charts
+function createCharts(data){
+
+    const options = {
+        plugins: { legend: { labels: { color: "white" } } },
+        scales: {
+            x: { ticks: { color: "white" } },
+            y: { ticks: { color: "white" } }
+        }
+    };
+
+    if(lineChart) lineChart.destroy();
+    if(barChart) barChart.destroy();
+    if(pieChart) pieChart.destroy();
+
+    // 📈 Line Chart
+    lineChart = new Chart(document.getElementById("lineChart"), {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [{
+                label: "Rainfall Trend",
+                data: data,
+                borderColor: "#00eaff",
+                backgroundColor: "rgba(0,234,255,0.2)",
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: options
+    });
+
+    // 📊 Bar Chart
+    barChart = new Chart(document.getElementById("barChart"), {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [{
+                label: "Monthly Rainfall",
+                data: data,
+                backgroundColor: "#ffb347"
+            }]
+        },
+        options: options
+    });
+
+    // 🥧 Pie Chart
+    pieChart = new Chart(document.getElementById("pieChart"), {
+        type: 'pie',
+        data: {
+            labels: months,
+            datasets: [{
+                data: data,
+                backgroundColor: [
+                    "#4fc3f7","#81c784","#ffb74d","#ba68c8",
+                    "#e57373","#64b5f6","#ffd54f","#4db6ac"
+                ]
+            }]
+        }
+    });
+
+    // 🔮 Analysis Output
+    document.getElementById("prediction").innerHTML =
+        `Next Month ≈ <b>${predict(data)} mm</b><br>
+         Variability ≈ <b>${variability(data)}</b>`;
+}
+
+// 🔄 Update Charts
+function updateCharts(){
+    let region = document.getElementById("regionSelect").value;
+    createCharts(datasets[region]);
+}
+
+// 🚀 Initial Load
+updateCharts();
+
+</script>
+
+</body>
+</html>
